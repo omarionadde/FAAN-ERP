@@ -24,7 +24,11 @@ function invoice_detail(PDO $db, int $id): array {
     $row['delivery_destination']=$delivery['destination']??null;
     $row['delivery_date']=$delivery['scheduled_on']??null;
     $row['lines']=array_map(function(array $line): array { unset($line['cost_cents'],$line['cost_source']); return $line; },invoice_lines($db,$id));
-    $row['payments']=invoice_payments($db,$id);
+    $row['verification_token']=document_token($id);
+    $row['payments']=array_map(static function(array $payment) use ($id): array {
+        $payment['verification_token']=document_token($id,(int)$payment['id']);
+        return $payment;
+    },invoice_payments($db,$id));
     return $row;
 }
 function active_invoice(array $row): void {

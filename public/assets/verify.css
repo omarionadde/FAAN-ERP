@@ -1,0 +1,21 @@
+:root{font-family:system-ui,sans-serif;color:#142f49;background:#edf4fa;line-height:1.45}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;padding:clamp(14px,5vw,54px)}
+.verify-card{max-width:600px;margin:auto;padding:clamp(20px,5vw,38px);background:#fff;border:1px solid #d8e5ef;border-radius:18px;box-shadow:0 8px 24px #214a6812}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:28px}
+header img{display:block;width:min(230px,75%);height:auto}
+header a{padding:6px 9px;border:1px solid #c8deed;border-radius:8px;color:#204e76;font-weight:700;text-decoration:none}
+.verify-label{margin:0 0 4px;color:#486985;font-weight:650}
+h1{margin:0;font-size:clamp(1.6rem,5vw,2.25rem);line-height:1.2}
+h1.verified{color:#18604a}
+h1.cancelled,h1.invalid{color:#913641}
+.verify-copy{margin:13px 0;color:#46617a}
+.payment-status{display:inline-block;margin:12px 0 0;padding:5px 9px;border-radius:7px;font-weight:700}
+.payment-status.paid{color:#165a42;background:#e4f5ec}
+.payment-status.partial{color:#6e4a00;background:#fff0cd}
+.payment-status.unpaid{color:#8f333f;background:#fbecef}
+dl{margin:22px 0 0;border-block:1px solid #d8e5ef}
+dl div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:10px 2px}
+dl div+div{border-top:1px solid #d8e5ef}
+dt{color:#486985}
+dd{margin:0;font-weight:750;text-align:right;font-variant-numeric:tabular-nums}

@@ -3,6 +3,7 @@ declare(strict_types=1);
 ini_set('display_errors', '0');
 require dirname(__DIR__).'/private/core.php';
 require dirname(__DIR__).'/private/auth.php';
+require dirname(__DIR__).'/private/verification.php';
 require dirname(__DIR__).'/private/invoicing.php';
 require dirname(__DIR__).'/private/operations.php';
 

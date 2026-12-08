@@ -428,6 +428,11 @@ tbody tr:hover{background:#f8fbff}
 .paper-methods li{display:flex;gap:6px;line-height:1.24;align-items:center}
 .payment-box{display:inline-grid;place-items:center;width:14px;height:14px;flex:none;border:1px solid #387cae;border-radius:2px;color:#103f68;font-weight:800}
 .paper-notes{margin:6px 0 0;padding:8px 10px;background:var(--faan-soft);min-height:52px;border-radius:5px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.83rem;color:#38556f}
+.paper-qr{display:inline-flex;align-items:center;gap:9px;margin-top:10px;color:#184976;text-decoration:none;break-inside:avoid}
+.paper-qr svg{flex:none;display:block;background:#fff;border:1px solid #d6e0e9}
+.paper-qr strong,.paper-qr small{display:block}
+.paper-qr small{max-width:12rem;margin-top:3px;color:#526c83}
+.paper-qr:hover strong{text-decoration:underline}
 .paper-money{display:grid;gap:3px;font-size:.9rem;font-variant-numeric:tabular-nums}
 .paper-money div{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;border-bottom:1px solid var(--faan-rule);padding:5px 8px}
 .paper-money dd{margin:0;font-weight:700;white-space:nowrap}

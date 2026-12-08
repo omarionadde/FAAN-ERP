@@ -1,3 +1,5 @@
+import { qrcodegen } from './qrcodegen.js';
+
 let language = 'en';
 try {
   if (localStorage.getItem('faan-language') === 'so') language = 'so';
@@ -968,6 +970,27 @@ function paperSignatures() {
   </div>`;
 }
 
+function documentQr(token, label) {
+  if (!token) return '';
+  const url = new URL('verify.php', location.href);
+  url.searchParams.set('t', token);
+  url.searchParams.set('lang', language);
+  const qr = qrcodegen.QrCode.encodeText(url.href, qrcodegen.QrCode.Ecc.MEDIUM);
+  const size = qr.size + 8;
+  const modules = [];
+  for (let y = 0; y < qr.size; y++) {
+    for (let x = 0; x < qr.size; x++) {
+      if (qr.getModule(x, y)) modules.push('M' + (x + 4) + ',' + (y + 4) + 'h1v1h-1z');
+    }
+  }
+  return `<a class="paper-qr" href="${escape(url.href)}" target="_blank" rel="noopener noreferrer">
+    <svg xmlns="http://www.w3.org/2000/svg" width="112" height="112" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges" aria-hidden="true">
+      <rect width="${size}" height="${size}" fill="#fff"/><path d="${modules.join('')}" fill="#000"/>
+    </svg>
+    <span><strong>${label}</strong><small>${t('Iskaann garee QR-ka', 'Scan the QR code')}</small></span>
+  </a>`;
+}
+
 function directAmountLabel() {
   return t('Lacag toos ah', 'Direct amount');
 }
@@ -1021,6 +1044,7 @@ function invoicePaper(invoice) {
           ${t(...names)}${paymentMethods.has(key) ? `<span class="sr-only"> · ${t('La isticmaalay', 'Used')}</span>` : ''}
         </li>`).join('')}</ul>
         <h3>${t('Fiiro gaar ah', 'Additional notes')}</h3><p class="paper-notes">${escape(invoice.notes || '—')}</p>
+        ${documentQr(invoice.verification_token, t('Xaqiiji invoice-ka', 'Verify invoice'))}
       </div>
       ${paperMoney([
         [t('Wadarta hoose', 'Subtotal'), invoice.total_cents],
@@ -1054,7 +1078,8 @@ function receiptPaper(invoice, payment, code) {
       <tbody><tr><td>${t('Lacag-bixin ku socota', 'Payment against')} ${reference(invoice.id)}</td><td class="numeric">${money(payment.amount_cents)}</td></tr></tbody>
     </table></div>
     <div class="paper-bottom">
-      <div><h3>${t('Tixraac', 'Reference')}</h3><p class="paper-notes">${code} · ${reference(invoice.id)}</p></div>
+      <div><h3>${t('Tixraac', 'Reference')}</h3><p class="paper-notes">${code} · ${reference(invoice.id)}</p>
+        ${documentQr(payment.verification_token, t('Xaqiiji rasiidka', 'Verify receipt'))}</div>
       ${paperMoney([
         [t('Rasiidkan (USD)', 'This receipt (USD)'), payment.amount_cents, 'paper-total'],
         [t('Wadarta invoice-ka', 'Invoice total'), invoice.total_cents],
