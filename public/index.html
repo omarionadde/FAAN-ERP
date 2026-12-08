@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101f34">
+  <meta name="description" content="FAAN Logistics ERP">
+  <title>FAAN Logistics ERP</title>
+  <link rel="stylesheet" href="assets/styles.css?v=4">
+  <script type="module" src="assets/app.js?v=4"></script>
+</head>
+<body>
+  <a class="skip" href="#main" data-so="U gudub bogga" data-en="Skip to content">Skip to content</a>
+  <div class="shell">
+    <aside class="sidebar" aria-label="Navigation">
+      <a class="brand" href="#guud"><span class="logo-frame"><img src="assets/faan-logistics.webp" alt="FAAN Logistics" width="1536" height="251"></span></a>
+      <nav class="nav">
+        <a href="#guud" data-route="guud"><span aria-hidden="true">◫</span> <strong></strong></a>
+        <a href="#invoice-yada" data-route="invoice-yada"><span aria-hidden="true">▤</span> <strong></strong></a>
+        <a href="#liiska" data-route="liiska"><span aria-hidden="true">◈</span> <strong></strong></a>
+        <a href="#macaamiisha" data-route="macaamiisha"><span aria-hidden="true">♙</span> <strong></strong></a>
+        <a href="#kaydka" data-route="kaydka" data-access="stock.view" hidden><span aria-hidden="true">▣</span> <strong></strong></a>
+        <a href="#kharashyada" data-route="kharashyada" data-access="finance.manage" hidden><span aria-hidden="true">◷</span> <strong></strong></a>
+        <a href="#deymaha" data-route="deymaha"><span aria-hidden="true">◬</span> <strong></strong></a>
+        <a href="#gaarsiinta" data-route="gaarsiinta" data-access="delivery.view" hidden><span aria-hidden="true">▱</span> <strong></strong></a>
+        <a href="#warbixinnada" data-route="warbixinnada" data-access="report.view" hidden><span aria-hidden="true">▥</span> <strong></strong></a>
+        <a href="#shaqaalaha" data-route="shaqaalaha" data-access="user.manage" hidden><span aria-hidden="true">◎</span> <strong></strong></a>
+        <a href="#dejinta" data-route="dejinta" data-access="settings.manage" hidden><span aria-hidden="true">⚙</span> <strong></strong></a>
+      </nav>
+      <div class="sidebar-foot">
+        <span class="avatar" id="business-initial" aria-hidden="true">F</span>
+        <span><b id="business-name">FAAN Logistics</b><small id="session-role"></small></span>
+      </div>
+    </aside>
+    <div class="workspace">
+      <header class="topbar">
+        <span class="breadcrumb" id="breadcrumb"></span>
+        <div class="top-actions">
+          <div class="language-switch" role="group" id="language-switch" aria-label="Choose language">
+            <button type="button" lang="en" aria-label="English" data-language="en">EN</button>
+            <button type="button" lang="so" aria-label="Soomaali" data-language="so">SO</button>
+          </div>
+          <button class="button secondary compact" type="button" id="staff-signout" data-so="Ka bax" data-en="Sign out" hidden>Sign out</button>
+          <a class="button primary compact" href="#cusub" data-access="invoice.create" hidden><span aria-hidden="true">＋</span> <span data-so="Invoice cusub" data-en="New invoice">New invoice</span></a>
+        </div>
+      </header>
+      <main id="main" tabindex="-1" aria-live="off"><div class="loading" role="status">Loading…</div></main>
+    </div>
+  </div>
+  <div class="toast" id="toast" hidden role="status"></div>
+  <dialog id="dialog" aria-labelledby="modal-title"></dialog>
+</body>
+</html>
