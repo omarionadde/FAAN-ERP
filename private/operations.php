@@ -197,6 +197,7 @@ function reports(PDO $db,array $query): array {
     [$from,$to]=period($query,true);$dates=[$from,$to];
     return transact($db,function() use($db,$from,$to,$dates) {
         $summary=one($db,'SELECT COUNT(*) AS invoice_count,COALESCE(SUM(total_cents),0) AS sales_cents,
+            COALESCE(SUM(discount_cents),0) AS discount_cents,
             COALESCE(SUM(total_cents-paid_cents),0) AS due_cents,
             COALESCE(SUM(CASE WHEN paid_cents=total_cents THEN 1 ELSE 0 END),0) AS settled_count
             FROM invoices WHERE voided_at IS NULL AND issue_date BETWEEN ? AND ?',$dates);

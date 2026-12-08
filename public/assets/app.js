@@ -246,7 +246,7 @@ function reportTables(data) {
       rows: data.methods.map(method => [t(...methods[method.method]), method.payment_count, money(method.paid_cents)]),
     },
     items: {
-      headers: [t('Badeecad / adeeg', 'Product / service'), t('Qaddar', 'Quantity'), t('Iibka (USD)', 'Sales (USD)')],
+      headers: [t('Badeecad / adeeg', 'Product / service'), t('Qaddar', 'Quantity'), t('Ka hor qiimo-dhimista (USD)', 'Before discounts (USD)')],
       rows: data.items.map(item => [invoiceLineName(item), item.unit === 'flat' ? '—' :
         number.format(item.quantity_milli / 1000) + ' ' + t(...units[item.unit]), money(item.sales_cents)]),
     },
@@ -284,18 +284,19 @@ function reportExcel(data) {
         [t('Haraaga maanta', 'Current outstanding'), data.due_cents / 100],
         [t('Invoice-yada', 'Invoices'), data.invoice_count],
         [t('Invoice-yada la wada bixiyay', 'Invoices paid in full'), data.settled_count],
+        [t('Qiimo-dhimisyada', 'Discounts'), (data.discount_cents ?? 0) / 100],
       ] },
     { title: t('Maalinle', 'Daily activity'), period, headers: tables.daily.headers, moneyColumns: [2, 3],
       rows: data.daily.map(row => [row.day, row.invoice_count, row.sales_cents / 100, row.paid_cents / 100]) },
     { title: t('Hababka bixinta', 'Payment methods'), period, headers: tables.methods.headers, moneyColumns: [2],
       rows: data.methods.map(row => [t(...methods[row.method]), row.payment_count, row.paid_cents / 100]) },
     { title: t('Iibka ugu badan', 'Top items'), period,
-      headers: [t('Badeecad / adeeg', 'Product / service'), t('Qaddar', 'Quantity'), t('Halbeeg', 'Unit'), t('Iibka (USD)', 'Sales (USD)')],
+      headers: [t('Badeecad / adeeg', 'Product / service'), t('Qaddar', 'Quantity'), t('Halbeeg', 'Unit'), t('Ka hor qiimo-dhimista (USD)', 'Before discounts (USD)')],
       moneyColumns: [3],
       rows: data.items.map(row => [invoiceLineName(row), row.unit === 'flat' ? '' : row.quantity_milli / 1000,
         row.unit === 'flat' ? '' : t(...units[row.unit]), row.sales_cents / 100]) },
     { title: t('Faa’iidada iyo khasaaraha', 'Profit and loss'), period,
-      headers: [t('Qayb', 'Metric'), t('Qiime', 'Value')], moneyColumns: [1], countRows: [6],
+      headers: [t('Qayb', 'Metric'), t('Qiime', 'Value')], moneyColumns: [1], countRows: [8],
       rows: [...financeRows(data).map(([label, cents]) => [label, cents / 100]),
         [t('Safafka kharashku ka maqan yahay', 'Lines missing direct costs'), data.missing_costs]] },
   ]);
@@ -749,8 +750,11 @@ function costDialog(id, costs) {
 }
 
 function financeRows(data) {
+  const discount = data.discount_cents ?? 0;
   return [
-    [t('Iibka', 'Sales'), data.sales_cents],
+    [t('Iibka ka hor qiimo-dhimista', 'Gross sales'), data.sales_cents + discount],
+    [t('Qiimo-dhimisyada', 'Discounts'), -discount],
+    [t('Iibka saafiga ah', 'Net sales'), data.sales_cents],
     [t('Kharashka tooska ah', 'Direct costs'), data.direct_cost_cents],
     [t('Faa’iidada guud ee la diiwaangeliyay', 'Recorded gross profit'), data.gross_profit_cents],
     [t('Kharashyada hawlgalka', 'Operating expenses'), data.expense_cents],
@@ -890,10 +894,14 @@ function expensesPrint(data, entry = null) {
 }
 
 function editDraft(invoice) {
+  const percentage = invoice.discount_basis_points != null;
   return {
     id: invoice.id, revision: invoice.revision, request_id: crypto.randomUUID(), customer: invoice.customer, phone: invoice.phone,
     customer_id: invoice.customer_id || '', issue_date: invoice.issue_date, due_on: invoice.due_on || '', notes: invoice.notes,
     paid: (invoice.paid_cents / 100).toFixed(2), method: 'cash',
+    discount_type: percentage ? 'percent' : 'amount',
+    discount_value: percentage ? (invoice.discount_basis_points / 100).toFixed(2) :
+      (invoice.discount_cents ? (invoice.discount_cents / 100).toFixed(2) : ''),
     lines: invoice.lines.map(line => {
       const direct = line.unit === 'flat';
       const unnamed = unnamedDirectLine(line);
@@ -963,6 +971,14 @@ function paperMoney(rows) {
     <div class="${style}"><dt>${label}</dt><dd>${money(value)}</dd></div>`).join('')}</dl>`;
 }
 
+function invoiceDiscountRows(invoice) {
+  const amount = invoice.discount_cents ?? 0;
+  if (!amount) return [];
+  const rate = invoice.discount_basis_points;
+  const discount = t('Qiimo-dhimis', 'Discount') + (rate == null ? '' : ' (' + number.format(rate / 100) + '%)');
+  return [[t('Wadarta hoose', 'Subtotal'), invoice.total_cents + amount], [discount, -amount]];
+}
+
 function paperSignatures() {
   return `<div class="paper-signatures">
     <div><strong>${t('Saxiixa macmiilka', 'Customer signature')}</strong><span>${t('Magaca iyo taariikhda', 'Name and date')}</span></div>
@@ -1006,6 +1022,7 @@ function invoiceLineName(line) {
 function invoicePaper(invoice) {
   const business = paperBusiness(invoice);
   const ref = reference(invoice.id);
+  const discounts = invoiceDiscountRows(invoice);
   const paymentMethods = new Set(invoice.payments.map(payment => payment.method));
   const hasProducts = invoice.lines.some(line => line.kind === 'product');
   const hasServices = invoice.lines.some(line => line.kind === 'service' && !unnamedDirectLine(line));
@@ -1047,7 +1064,7 @@ function invoicePaper(invoice) {
         ${documentQr(invoice.verification_token, t('Xaqiiji invoice-ka', 'Verify invoice'))}
       </div>
       ${paperMoney([
-        [t('Wadarta hoose', 'Subtotal'), invoice.total_cents],
+        ...(discounts.length ? discounts : [[t('Wadarta hoose', 'Subtotal'), invoice.total_cents]]),
         [t('Wadarta (USD)', 'Total (USD)'), invoice.total_cents, 'paper-total'],
         [t('La bixiyay', 'Paid'), invoice.paid_cents],
         [t('Haraaga', 'Balance due'), invoice.total_cents - invoice.paid_cents, 'paper-balance'],
@@ -1082,6 +1099,7 @@ function receiptPaper(invoice, payment, code) {
         ${documentQr(payment.verification_token, t('Xaqiiji rasiidka', 'Verify receipt'))}</div>
       ${paperMoney([
         [t('Rasiidkan (USD)', 'This receipt (USD)'), payment.amount_cents, 'paper-total'],
+        ...invoiceDiscountRows(invoice),
         [t('Wadarta invoice-ka', 'Invoice total'), invoice.total_cents],
         [t('Haraaga hadda', 'Current balance'), invoice.total_cents - invoice.paid_cents, 'paper-balance'],
       ])}
@@ -1196,8 +1214,17 @@ function decimalInt(value, decimals) {
   return Number.isSafeInteger(result) ? result : null;
 }
 
+function discountPreview(subtotal, type, input) {
+  if (asDecimal(input) === '') return 0;
+  const value = decimalInt(input, 2);
+  if (value === null || value > (type === 'percent' ? 10000 : subtotal)) return null;
+  if (type === 'amount') return value;
+  return Math.floor(subtotal / 10000) * value + Math.floor(((subtotal % 10000) * value + 5000) / 10000);
+}
+
 function status(invoice) {
   if (invoice.voided_at) return ['unpaid', t('La tirtiray', 'Deleted')];
+  if (!invoice.total_cents) return ['paid', t('Lacag laguma laha', 'No payment due')];
   if (invoice.paid_cents === invoice.total_cents) return ['paid', t("Waa la bixiyay", "Paid")];
   return invoice.paid_cents ? ['partial', t("Qayb baa la bixiyay", "Partially paid")] : ['unpaid', t("Lama bixin", "Unpaid")];
 }
@@ -1304,6 +1331,7 @@ function freshLine() {
 
 function blankDraft() {
   return { request_id: crypto.randomUUID(), customer: '', phone: '', issue_date: today(), due_on: '', notes: '', paid: '', method: 'cash',
+    discount_type: 'amount', discount_value: '',
     lines: [freshLine()] };
 }
 
@@ -1370,7 +1398,15 @@ function invoiceEditor(catalog, customers, invoice = null) {
       <section class="card panel"><label class="field"><span>${t('Faahfaahin', 'Notes')} <span class="optional">${t("(ikhtiyaari)", "(optional)")}</span></span><textarea name="notes" rows="2" maxlength="1000" placeholder="${t("Faahfaahin aad rabto inay invoice-ka ka muuqato", "Notes to display on the invoice")}"></textarea></label></section>
     </div>
     <aside class="card panel summary" aria-label="${t("Xisaabta invoice-ka", "Invoice summary")}"><h2>${t("Xisaabta invoice-ka", "Invoice summary")}</h2>
+      <div class="discount-fields">
+        <label class="field"><span>${t('Nooca qiimo-dhimista', 'Discount type')}</span><select name="discount_type">
+          <option value="amount">${t('Lacag ($)', 'Amount ($)')}</option><option value="percent">${t('Boqolkiiba (%)', 'Percent (%)')}</option>
+        </select></label>
+        <label class="field"><span>${t('Qiimo-dhimis', 'Discount')}</span><input name="discount_value" inputmode="decimal" maxlength="16" placeholder="0.00"></label>
+      </div>
       <div class="summary-breakdown" aria-live="polite">
+        <div class="summary-row"><span>${t('Wadarta hoose', 'Subtotal')}</span><strong id="summary-subtotal">${money(0)}</strong></div>
+        <div class="summary-row"><span>${t('Qiimo-dhimis', 'Discount')}</span><strong id="summary-discount">${money(0)}</strong></div>
         <div class="summary-row"><span>${t("Wadarta", "Total")}</span><strong id="summary-total">${money(0)}</strong></div>
         <div class="summary-row"><span>${t("La bixiyay", "Paid")}</span><strong id="summary-paid">${money(0)}</strong></div>
         <div class="summary-row grand"><span>${t("Haraaga", "Balance due")}</span><strong id="summary-due">${money(0)}</strong></div>
@@ -1385,7 +1421,7 @@ function invoiceEditor(catalog, customers, invoice = null) {
   </form>`;
   const form = document.querySelector('#invoice-form');
   const stack = document.querySelector('#line-stack');
-  const fields = ['customer', 'customer_id', 'phone', 'issue_date', 'due_on', 'notes', 'paid', 'method'];
+  const fields = ['customer', 'customer_id', 'phone', 'issue_date', 'due_on', 'notes', 'paid', 'method', 'discount_type', 'discount_value'];
   for (const name of fields) form.elements[name].value = draft[name] ?? '';
   const visibleLines = () => [...stack.querySelectorAll('.line')];
   function capture() {
@@ -1397,7 +1433,7 @@ function invoiceEditor(catalog, customers, invoice = null) {
   function update() {
     capture();
     form.elements.due_on.min = draft.issue_date;
-    let total = 0;
+    let subtotal = 0;
     const rendered = visibleLines();
     draft.lines.forEach((line, index) => {
       const row = rendered[index];
@@ -1409,7 +1445,7 @@ function invoiceEditor(catalog, customers, invoice = null) {
       const measured = qty !== null && qty <= (weight ? 99999999 : 99999) && price !== null && price <= 9999999
         ? Math.floor((qty * (weight ? 1 : 1000) * price + 500) / 1000) : 0;
       const lineTotal = direct ? (directAmount !== null && directAmount <= 9999999999 ? directAmount : 0) : measured;
-      total += lineTotal;
+      subtotal += lineTotal;
       row.querySelector('[data-role="line-total"]').textContent = t('Wadarta safka', 'Line total') + ' · ' + money(lineTotal);
       const measuredRequired = !direct && hasLineValues(line);
       row.querySelector('[data-key="name"]').required = measuredRequired;
@@ -1421,10 +1457,17 @@ function invoiceEditor(catalog, customers, invoice = null) {
       }
       row.querySelector('[data-action="remove"]').hidden = rendered.length === 1;
     });
+    const discount = discountPreview(subtotal, draft.discount_type, draft.discount_value);
+    const total = discount === null ? null : subtotal - discount;
+    form.elements.discount_value.setCustomValidity(discount === null ? t(
+      'Geli qiimo-dhimis sax ah oo ku jirta xadka wadarta hoose ama 100%.',
+      'Enter a valid discount within the subtotal or 100%.') : '');
     const paid = decimalInt(draft.paid, 2) || 0;
-    document.querySelector('#summary-total').textContent = money(total);
+    document.querySelector('#summary-subtotal').textContent = money(subtotal);
+    document.querySelector('#summary-discount').textContent = discount === null ? '—' : money(discount ? -discount : 0);
+    document.querySelector('#summary-total').textContent = total === null ? '—' : money(total);
     document.querySelector('#summary-paid').textContent = money(paid);
-    document.querySelector('#summary-due').textContent = paid > total ? '—' : money(total - paid);
+    document.querySelector('#summary-due').textContent = total === null || paid > total ? '—' : money(total - paid);
     document.querySelector('#method-field').hidden = paid <= 0;
     document.querySelector('#add-line').disabled = rendered.length >= 41;
   }
@@ -1440,6 +1483,7 @@ function invoiceEditor(catalog, customers, invoice = null) {
     if (['customer', 'phone'].includes(event.target.name)) form.elements.customer_id.value = '';
     update();
   });
+  form.elements.discount_type.addEventListener('change', update);
   stack.addEventListener('change', event => {
     const input = event.target;
     if (!['name', 'kind', 'unit'].includes(input.dataset.key)) return;
@@ -1483,7 +1527,7 @@ function invoiceEditor(catalog, customers, invoice = null) {
     button.disabled = true;
     try {
       const body = {
-        ...draft, paid: asDecimal(draft.paid),
+        ...draft, paid: asDecimal(draft.paid), discount_value: asDecimal(draft.discount_value),
         lines: draft.lines.filter(hasLineValues).map(line => {
           const direct = asDecimal(line.direct_amount);
           return direct ? {name:line.name, kind:line.kind, direct_amount:direct} :

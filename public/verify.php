@@ -48,17 +48,24 @@ if ($record !== null) {
     if ($state === 'verified') {
         $total = (int)$record['total_cents'];
         $paid = (int)$record['paid_cents'];
+        $discount = (int)$record['discount_cents'];
         $balance = $total - $paid;
         if (isset($record['payment_id'])) {
             $rows[] = [$t('Taariikhda lacag-bixinta', 'Payment date'), $record['paid_on']];
             $rows[] = [$t('Lacagta rasiidkan', 'Amount on this receipt'), $money((int)$record['receipt_cents'])];
         }
         $rows[] = [$t('Taariikhda invoice-ka', 'Invoice date'), $record['issue_date']];
+        if ($discount > 0) {
+            $label = $t('Qiimo-dhimis', 'Discount');
+            if ($record['discount_basis_points'] !== null) $label .= ' ('.((int)$record['discount_basis_points'] / 100).'%)';
+            $rows[] = [$t('Wadarta hoose', 'Subtotal'), $money($total + $discount)];
+            $rows[] = [$label, '−'.$money($discount)];
+        }
         $rows[] = [$t('Wadarta invoice-ka', 'Invoice total'), $money($total)];
         $rows[] = [$t('Wadarta la bixiyey', 'Total paid'), $money($paid)];
         $rows[] = [$t('Haraaga hadda', 'Current balance'), $money($balance)];
-        $paymentStatus = $balance === 0 ? $t('Si buuxda ayaa loo bixiyey', 'Paid in full') :
-            ($paid === 0 ? $t('Lama bixin', 'Unpaid') : $t('Qayb ayaa la bixiyey', 'Partially paid'));
+        $paymentStatus = $total === 0 ? $t('Lacag laguma laha', 'No payment due') : ($balance === 0 ? $t('Si buuxda ayaa loo bixiyey', 'Paid in full') :
+            ($paid === 0 ? $t('Lama bixin', 'Unpaid') : $t('Qayb ayaa la bixiyey', 'Partially paid')));
         $paymentClass = $balance === 0 ? 'paid' : ($paid === 0 ? 'unpaid' : 'partial');
     }
 }

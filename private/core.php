@@ -134,7 +134,7 @@ function company(PDO $db): array {
 function normalize_numbers(array $data): array {
     $numeric = ['id','position','revision','catalog_id','customer_id','invoice_id','event_id','days_overdue','invoices','type',
         'quantity_milli','value_cents','active','local_pin','invoice_count','due_count','settled_count','payment_count',
-        'missing_costs','opening','billed','paid','balance','charge','payment','next'];
+        'missing_costs','discount_basis_points','opening','billed','paid','balance','charge','payment','next'];
     foreach ($data as $key => &$value) {
         if (is_array($value)) $value = normalize_numbers($value);
         elseif ($value !== null && is_string($key) && (str_ends_with($key,'_cents') || in_array($key,$numeric,true))) $value = (int)$value;

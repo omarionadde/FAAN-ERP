@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-const INVOICE_COLUMNS='id,customer,phone,customer_id,issue_date,due_on,notes,seller_name,seller_phone,seller_address,seller_email,total_cents,paid_cents,revision,voided_at,void_reason';
+const INVOICE_COLUMNS='id,customer,phone,customer_id,issue_date,due_on,notes,seller_name,seller_phone,seller_address,seller_email,discount_cents,discount_basis_points,total_cents,paid_cents,revision,voided_at,void_reason';
 const PAY_METHODS=['cash','mobile','bank','other'];
 const MAX_INVOICE_LINES=41;
 
@@ -79,7 +79,22 @@ function invoice_payload(PDO $db, array $body): array {
     }
     return ['customer'=>value_text($body['customer']??null,120,true),'phone'=>value_text($body['phone']??null,35),
         'customer_id'=>$customerId,'issue_date'=>$issue,'due_on'=>due_date($body['due_on']??null,$issue),
-        'notes'=>value_text($body['notes']??null,1000),'total_cents'=>$total,'lines'=>$lines];
+        'notes'=>value_text($body['notes']??null,1000),'subtotal_cents'=>$total,'lines'=>$lines];
+}
+function invoice_discount(array $body, int $subtotal, array $current = []): array {
+    if (!array_key_exists('discount_value',$body)) {
+        $basis = isset($current['discount_basis_points']) ? (int)$current['discount_basis_points'] : null;
+        $fixed = (int)($current['discount_cents']??0);
+    } else {
+        $mode = choice($body['discount_type']??'amount',['amount','percent']);
+        $input = $body['discount_value'];
+        if ($input === '') return [0,null];
+        $basis = $mode === 'percent' ? decimal($input,2,10000) : null;
+        $fixed = $basis === null ? decimal($input,2,$subtotal) : 0;
+    }
+    $discount = $basis === null ? $fixed : intdiv($subtotal*$basis+5000,10000);
+    if ($discount>$subtotal) faan_fail('Qiimo-dhimistu kama badnaan karto wadarta hoose.', 'The discount cannot exceed the subtotal.');
+    return [$discount,$basis];
 }
 function recorded_stock(PDO $db, int $id): array {
     $stock=one($db,'SELECT catalog_id,quantity_milli,value_cents FROM stock_items WHERE catalog_id=? FOR UPDATE',[$id]);
@@ -139,15 +154,17 @@ function create_invoice(PDO $db,array $user,array $body): array {
     $find=static fn()=>one($db,'SELECT id FROM invoices WHERE request_id=?',[$key]);
     if ($existing=$find()) return $existing;
     $data=invoice_payload($db,$body);
-    $paid=decimal(($body['paid']??'') ?: '0',2,$data['total_cents']);
+    [$discount,$basis]=invoice_discount($body,$data['subtotal_cents']);
+    $total=$data['subtotal_cents']-$discount;
+    $paid=decimal(($body['paid']??'') ?: '0',2,$total);
     $method=$paid ? choice($body['method']??null,PAY_METHODS) : 'cash';
     $seller=company($db);
     try {
-        return transact($db,function () use ($db,$key,$data,$seller,$paid,$method,$user) {
+        return transact($db,function () use ($db,$key,$data,$seller,$discount,$basis,$total,$paid,$method,$user) {
             run($db,'INSERT INTO invoices (request_id,customer,phone,customer_id,issue_date,due_on,notes,
-                seller_name,seller_phone,seller_address,seller_email,total_cents) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
+                seller_name,seller_phone,seller_address,seller_email,discount_cents,discount_basis_points,total_cents) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
                 [$key,$data['customer'],$data['phone'],$data['customer_id'],$data['issue_date'],$data['due_on'],$data['notes'],
-                $seller['name'],$seller['phone'],$seller['address'],$seller['email'],$data['total_cents']]);
+                $seller['name'],$seller['phone'],$seller['address'],$seller['email'],$discount,$basis,$total]);
             $id=(int)$db->lastInsertId();
             foreach ($data['lines'] as $index=>$line) add_invoice_line($db,$id,1,$index,$line,$data['issue_date'],$user['username']);
             if ($paid) add_payment_row($db,$id,$key,$paid,$method,$data['issue_date']);
@@ -180,8 +197,12 @@ function change_invoice(PDO $db,array $user,int $id,array $body,bool $void): arr
         if ($void && $paid && (($body['refunded']??false)!==true || ($body['confirmed_paid']??null)!==$paid)) {
             faan_fail('Xaqiiji in lacagtii la celiyay.', 'Confirm that recorded payments were returned.',409);
         }
-        if (!$void && ($new['total_cents']<$paid || ($payments && $new['issue_date']>$payments[0]['paid_on']))) {
-            faan_fail('Xogta cusubi waxay ka hor imanaysaa lacagihii hore.', 'The total or date conflicts with a recorded payment.',409);
+        if (!$void) {
+            [$discount,$basis]=invoice_discount($body,$new['subtotal_cents'],$invoice);
+            $total=$new['subtotal_cents']-$discount;
+            if ($total<$paid || ($payments && $new['issue_date']>$payments[0]['paid_on'])) {
+                faan_fail('Xogta cusubi waxay ka hor imanaysaa lacagihii hore.', 'The total or date conflicts with a recorded payment.',409);
+            }
         }
         run($db,'INSERT INTO invoice_changes (request_id,invoice_id,kind,revision,actor_id,reason,snapshot) VALUES (?,?,?,?,?,?,?)',
             [$key,$id,$kind,$revision,(int)$user['id'],$reason,json_encode(['invoice'=>$invoice,'lines'=>$old,'payments'=>$payments],JSON_THROW_ON_ERROR)]);
@@ -195,8 +216,9 @@ function change_invoice(PDO $db,array $user,int $id,array $body,bool $void): arr
         $sameStock=$stockKeys($old)===$stockKeys($lines);
         $previous=[];
         foreach ($old as $line) $previous[invoice_line_key($line)][]=$line;
-        run($db,'UPDATE invoices SET customer=?,phone=?,customer_id=?,issue_date=?,due_on=?,notes=?,total_cents=?,revision=revision+1 WHERE id=?',
-            [$new['customer'],$new['phone'],$new['customer_id'],$new['issue_date'],$new['due_on'],$new['notes'],$new['total_cents'],$id]);
+        run($db,'UPDATE invoices SET customer=?,phone=?,customer_id=?,issue_date=?,due_on=?,notes=?,
+            discount_cents=?,discount_basis_points=?,total_cents=?,revision=revision+1 WHERE id=?',
+            [$new['customer'],$new['phone'],$new['customer_id'],$new['issue_date'],$new['due_on'],$new['notes'],$discount,$basis,$total,$id]);
         if (!$sameStock) reverse_stock($db,$id,$user['username']);
         run($db,'DELETE FROM invoice_lines WHERE invoice_id=?',[$id]);
         foreach ($lines as $at=>$line) {

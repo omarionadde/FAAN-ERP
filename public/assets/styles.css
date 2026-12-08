@@ -114,6 +114,7 @@ p{line-height:1.55}
 .editor-main{display:grid;gap:15px;min-width:0}
 .summary{position:sticky;top:15px}
 .summary h2{margin-bottom:15px}
+.discount-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:end}
 .summary .button{width:100%}
 .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin-top:14px}
 .field{display:grid;gap:6px;align-content:start;min-width:0}

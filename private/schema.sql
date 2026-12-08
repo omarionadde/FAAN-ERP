@@ -65,6 +65,8 @@ CREATE TABLE IF NOT EXISTS invoices (
   seller_phone VARCHAR(35) NOT NULL DEFAULT '',
   seller_address VARCHAR(220) NOT NULL DEFAULT '',
   seller_email VARCHAR(120) NOT NULL DEFAULT '',
+  discount_cents BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  discount_basis_points SMALLINT UNSIGNED DEFAULT NULL,
   total_cents BIGINT NOT NULL,
   paid_cents BIGINT NOT NULL DEFAULT 0,
   revision INT UNSIGNED NOT NULL DEFAULT 1,

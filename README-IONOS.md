@@ -14,17 +14,18 @@ Waxaad u baahan tahay IONOS Linux Web Hosting oo leh `PHP 8.2` ama ka cusub, `PD
 
 ### Cusboonaysiinta rakibid hore
 
-Si aad u hesho QR-ka invoice-ka iyo rasiidka, geli faylasha cusub ee `public` iyo `private` adigoo sii haya `private/config.php` iyo `private/runtime.php`. `runtime.php` waxaa ku jira furaha saxiixa QR-ka iyo gelitaanka shaqaalaha. Waxaad sii adeegsanaysaa database-ka hadda jira. Invoice-yadii iyo rasiidyadii hore dib u fur oo daabac si ay QR cusub ugu yeeshaan.
+1. Kayd ka samee database-ka hadda jira. Haddii nuqulkaagu ka horreeyey **Direct amount ($)**, marka hore ku geli `private/upgrade-direct-amount.sql` phpMyAdmin.
+2. Haddii nuqulkaagu ka horreeyey **Discount**, geli `private/upgrade-discount.sql` hal mar. Invoice-yadii hore waxay bilaabayaan qiimo-dhimis eber ah.
+3. Geli faylasha cusub ee `public` iyo `private`, adigoo sii haya `private/config.php` iyo `private/runtime.php`. `runtime.php` wuxuu hayaa furaha QR-ka iyo gelitaanka shaqaalaha. Dukumentiyadii hore dib u fur oo daabac si ay u muujiyaan xogta hadda jirta.
 
-Haddii nuqulka IONOS uu hore u lahaa **Direct amount ($)**, cusboonaysii `public/index.html`, `public/assets/app.js`, `public/assets/styles.css` iyo `private/invoicing.php` si aad lacag toos ah ugu qori karto badeecad kasta. Waxaad sii adeegsanaysaa database-ka hadda jira.
-
-Haddii aad cusboonaysiinayso nuqul ka horreeyay **Direct amount ($)**, marka hore kayd ka samee database-ka. Geli `private/upgrade-direct-amount.sql` isla database-ka adigoo adeegsanaya phpMyAdmin. Kadib cusboonaysii faylasha `public` iyo faylasha PHP ee `private`. Sii hay `private/config.php`, `private/runtime.php` iyo database-ka hadda jira. Haddii aad markii ugu horreysay rakibayso, `private/schema.sql` ayaa ku filan.
+Rakibid cusub, geli `private/schema.sql` oo keliya.
 
 ### Isticmaalka maalinlaha ah
 
 - Invoice-ka iyo rasiidka daabacan waxay leeyihiin **QR code**. Marka la iskaanno, `verify.php` ee domain-kaaga ayaa muujinaya saxnimada dukumentiga, tixraaca, lacagta la bixiyey iyo haraaga hadda. Rasiidka wuxuu sidoo kale muujinayaa lacagta rasiidkaas. Ku fur ERP-ga domain-ka rasmiga ah ee HTTPS markaad daabacayso.
 - **New invoice** ka qor magaca badeecadda ama adeegga. Dooro `kg` ama `Qty`, geli tirada iyo qiimaha. Bogga invoice-ka ka hel **Edit** iyo **Delete** marka role-kaagu oggol yahay. Invoice-ka la tiray wuxuu ku jiraa liiska **Deleted**. Haddii lacag hore loo qabtay, nidaamku wuxuu ku weydiinayaa inaad xaqiijiso in lacagta dib loo celiyey.
 - Saf kasta waxaad ku qori kartaa magaca badeecadda iyo **Direct amount ($)**. Lacagtaas ayaa noqota qiimaha safka. Marka aad rabto in qiimaha lagu xisaabiyo kg ama xabbo, bannaan ka tag **Direct amount ($)** oo buuxi **Unit**, **Weight / Quantity** iyo **Unit price**. Safafka lagu iibiyo kg ama xabbo waxay ka jaraan kaydka qaddarka la diiwaangeliyey. **Payment received now** geli markaad dhab ahaan lacag qabato.
+- Qaybta **Invoice summary**, ka dooro **Amount ($)** ama **Percent (%)** oo geli **Discount**. Invoice-ka iyo rasiidka waxay muujiyaan qiimo-dhimista iyo wadarta kadib qiimo-dhimista. Warbixinnada iibka iyo haraagu waxay isticmaalaan wadartaas.
 - **Customers → Add customer** ka diiwaangeli macmiil. Bogga macmiilka ka fur statement-ka, dooro taariikhaha, kadibna dooro **Print or save PDF**.
 - **Expenses** ka daabac warqadda hal kharash ama warbixinta kharashyada taariikhaha aad dooratay.
 - **Reports** ka dooro maalinle, toddobaadle, bille ama taariikho gaar ah. **Download Excel** wuxuu kuu soo dejinayaa `.xlsx`. Si aad u hesho PDF, dooro **Print or save PDF**, kadibna **Save as PDF** gudaha daaqadda daabacaadda.

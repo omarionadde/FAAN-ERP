@@ -23,10 +23,10 @@ function document_claim(mixed $token): ?array {
 
 function verified_document(PDO $db, int $invoiceId, ?int $paymentId): ?array {
     if ($paymentId === null) {
-        return one($db, 'SELECT id AS invoice_id, issue_date, total_cents, paid_cents, voided_at
+        return one($db, 'SELECT id AS invoice_id, issue_date, discount_cents, discount_basis_points, total_cents, paid_cents, voided_at
             FROM invoices WHERE id=?', [$invoiceId]);
     }
-    return one($db, 'SELECT i.id AS invoice_id, i.issue_date, i.total_cents, i.paid_cents, i.voided_at,
+    return one($db, 'SELECT i.id AS invoice_id, i.issue_date, i.discount_cents, i.discount_basis_points, i.total_cents, i.paid_cents, i.voided_at,
         p.id AS payment_id, p.paid_on, p.amount_cents AS receipt_cents
         FROM invoices i JOIN payments p ON p.invoice_id=i.id WHERE i.id=? AND p.id=?', [$invoiceId, $paymentId]);
 }
